@@ -1,4 +1,6 @@
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -55,6 +57,28 @@ class PermitTests(unittest.TestCase):
             mock_open.return_value.open.side_effect = serve
             with self.assertRaisesRegex(ValueError, 'Short interior page'):
                 permits.fetch_pages()
+
+    def test_source_move_retains_history_and_rejects_an_unrelated_list_of_the_same_size(self):
+        baseline = '2026-01-01T00:00:00+00:00'
+        records = permits.reconcile(self.folders, {}, baseline)
+        prior = {'source': 'https://apps.tol.ca/bpact.aspx', 'baseline_at': baseline,
+                 'listed_folders': 1, 'source_rows': 2, 'records': records}
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'permits.json'
+            original = json.dumps(prior)
+            output.write_text(original)
+            unrelated = [('BP99', *r[1:]) for r in self.rows]
+            with patch.object(permits, 'OUT', output), patch.object(permits, 'fetch_pages', return_value=(unrelated, 1)):
+                with self.assertRaisesRegex(ValueError, 'identities disappeared'):
+                    permits.main()
+            self.assertEqual(output.read_text(), original)
+            with patch.object(permits, 'OUT', output), patch.object(permits, 'fetch_pages', return_value=(self.rows, 1)):
+                permits.main()
+            updated = json.loads(output.read_text())
+            self.assertEqual(updated['source'], permits.URL)
+            self.assertEqual(updated['baseline_at'], baseline)
+            self.assertEqual(updated['records'][0]['periods'], [
+                {'first_seen': baseline, 'last_seen': updated['checked_at']}])
 
 
 if __name__ == '__main__':

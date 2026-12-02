@@ -35,13 +35,13 @@ Contains information from the linked municipal sources, subject to their terms. 
 
 ## Township building permit history
 
-The [Township active building permit list](https://apps.tol.ca/bpact.aspx) covers permits issued since January 1, 2011. The [Township’s description](https://www.tol.ca/en/building-development/building-permit-activity-information.aspx) says it updates daily and removes permits 30 days after approval of the final inspection.
+The [Township active building permit list](https://apps.tol.ca/BPActEmbed.aspx) covers permits issued since January 1, 2011. The [Township’s description](https://www.tol.ca/building-development/building-permit-activity-information) says it updates daily and removes permits 30 days after approval of the final inspection.
 
 The collector reads every page of the unfiltered list. Each folder number identifies one permit, even when the Township publishes separate rows for several civic addresses. A folder retains its listed addresses, project descriptions, type and official issue date. Counts of source rows and unique currently listed folders appear beside the retrieval time. Development application counts are displayed separately.
 
 The first collection on November 19, 2026 (UTC) found 2,091 distinct folders across 3,237 rows on 162 pages. Of these, 393 folders covered multiple addresses. This collection establishes the baseline. A folder present at baseline may have been listed much earlier. “Last seen” is the latest successful check that contained the folder. “First check showing absence” is the earliest later check that omitted it. If a folder returns, its earlier observation period remains visible. The exact removal and final inspection approval dates are unknown. A useful additional Township feed would pair the permit folder number with the final inspection approval date.
 
-The collector validates page numbers, page sizes, source headings, required fields and folder identity, then rechecks both ends of the list. A reduction of more than 20% in rows or unique listed folders stops publication for review. The last successful history remains available in `web/data/permits.json`. The archive starts with folders observable at baseline and cannot reconstruct older delistings.
+The collector validates page numbers, page sizes, source headings, required fields and folder identity, then rechecks both ends of the list. If row or folder counts fall by more than 20%, or more than 20% of previously listed folder IDs disappear, the collector preserves the previous snapshot for review. The last successful history remains available in `web/data/permits.json`. The archive starts with folders observable at baseline and cannot reconstruct older delistings.
 
 ## Development
 

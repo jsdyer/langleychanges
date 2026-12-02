@@ -11,8 +11,8 @@ import time
 
 from bs4 import BeautifulSoup, SoupStrainer
 
-URL = 'https://apps.tol.ca/bpact.aspx'
-RULES = 'https://www.tol.ca/en/building-development/building-permit-activity-information.aspx'
+URL = 'https://apps.tol.ca/BPActEmbed.aspx'
+RULES = 'https://www.tol.ca/building-development/building-permit-activity-information'
 OUT = Path(__file__).resolve().parents[1] / 'web/data/permits.json'
 HEADINGS = ['Folder #', 'Address', 'Issued Date', 'Type', 'Builder', 'Project Description']
 PAGER = re.compile(r"^javascript:__doPostBack\('gvPermitList','Page\$(\d+|First|Last)'\)$")
@@ -150,9 +150,12 @@ def main():
     previous = json.loads(OUT.read_text()) if OUT.exists() else {}
     rows, pages = fetch_pages()
     folders = group_folders(rows)
-    if previous and (len(folders) < 0.8 * previous['listed_folders'] or
-                     len(rows) < 0.8 * previous['source_rows']):
-        raise ValueError('Permit source lost over 20% of rows or listed folders; review before publication')
+    if previous:
+        if len(folders) < 0.8 * previous['listed_folders'] or len(rows) < 0.8 * previous['source_rows']:
+            raise ValueError('Permit source lost over 20% of rows or listed folders; review before publication')
+        previously_listed = {r['id'] for r in previous['records'] if not r['periods'][-1].get('first_absent')}
+        if len(previously_listed.intersection(folders)) < 0.8 * len(previously_listed):
+            raise ValueError('Over 20% of previously listed permit identities disappeared; review before publication')
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     snapshot = {'source':URL,'rules':RULES,'checked_at':now,
                 'baseline_at':previous.get('baseline_at',now),'source_pages':pages,
