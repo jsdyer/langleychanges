@@ -104,12 +104,16 @@ def main():
                 if slug=='langleychanges': expect(page.locator('#permit-source')).to_contain_text('could not load')
                 assert not errors, errors
                 probe = browser.new_page(viewport={"width":390,"height":844})
+                held = []
+                probe.route("**/data/west-kelowna.json", lambda route: held.append(route))
                 probe.goto(base)
                 probe.get_by_role("link",name="West Kelowna permits",exact=True).click()
                 assert probe.locator('link[rel="canonical"]').get_attribute("href").endswith("/west-kelowna/")
                 files = json.loads((ROOT/'dist/data/west-kelowna.json').read_text())['files']
                 example = 'PRBD20190423' if 'PRBD20190423' in files else sorted(files)[-1]
                 probe.locator('#permit').fill(example)
+                assert held, 'Expected an outstanding source request'
+                held[0].fulfill(path=ROOT/'dist/data/west-kelowna.json', content_type='application/json')
                 probe.wait_for_function("id => document.querySelector('#results article h3')?.textContent === id", arg=example)
                 assert example in probe.url
                 record = probe.locator('#results article').first

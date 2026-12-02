@@ -7,6 +7,8 @@ const previous = document.querySelector('#previous');
 const next = document.querySelector('#next');
 const query = new URLSearchParams(location.search);
 const layer = 'https://gis.westkelownacity.ca/arcgis/rest/services/Public/BuildingPermits/FeatureServer/0/query';
+const initialPermit = (query.get('permit') ?? '').slice(0,80);
+if (!search.value) search.value = initialPermit;
 const pageSize = 20;
 let offset = 0;
 
@@ -45,7 +47,6 @@ try {
   for (const text of [...statuses].sort()) status.add(new Option(text,text));
   status.add(new Option('No longer listed','removed'));
   if ([...status.options].some(o => o.value === query.get('status'))) status.value = query.get('status');
-  search.value = (query.get('permit') ?? '').slice(0,80);
   const keys = Object.keys(observations).sort((a,b) => {
     const entered = id => (files[id] ?? []).map(row => row[3] || '').sort().at(-1) || '';
     return entered(b).localeCompare(entered(a)) || b.localeCompare(a);
@@ -73,7 +74,7 @@ try {
   for (const [element, ev] of [[search,'input'],[status,'change']]) element.addEventListener(ev, ()=>{offset=0;render(true);});
   previous.addEventListener('click',()=>{offset-=pageSize;render(false);});
   next.addEventListener('click',()=>{offset+=pageSize;render(false);});
-  render(false);
+  render(search.value !== initialPermit);
 } catch {
   count.textContent = 'The permit lookup could not load. The source example and city link are available below.';
 }
