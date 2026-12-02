@@ -32,6 +32,8 @@ jobs:
         run: python3 scripts/refresh.py
       - name: Refresh all Township permit pages
         run: python3 scripts/permits.py
+      - name: West Kelowna permits checked
+        run: python3 scripts/west_kelowna.py
       - name: Test the application
         run: node --test tests/*.test.mjs
       - name: Test the builder

@@ -3,6 +3,7 @@
 from html import escape
 import json
 from pathlib import Path
+from regional_page import publish_page
 import re
 import shutil
 import tempfile
@@ -60,6 +61,7 @@ def build(root=ROOT):
             raise ValueError("Unresolved template placeholder in web/index.html")
         page = add_search_metadata(page, tool, category="ReferenceApplication")
         index.write_text(page, encoding="utf-8")
+        publish_page(stage)
         (stage / ".nojekyll").touch()
         if output.exists():
             shutil.rmtree(output)

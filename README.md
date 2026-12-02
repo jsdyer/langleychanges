@@ -8,6 +8,7 @@ No installation or account is needed to use the tool. This repository contains i
 
 <!-- coolcode:guide -->
 Search a street to see which permit folders were listed there, then open a folder to compare its issue date with the first and last times CoolCode saw it.
+Search West Kelowna by permit number or published status. Keep the city’s entry, final and expiration dates separate from the dates this tool observed its status. An issue date is unavailable from this layer.
 <!-- /coolcode:guide -->
 
 ## What you can do
@@ -98,3 +99,9 @@ name stays unchanged. Edit the search title in `web/index.html`; application det
 come from `tool.json`. No ratings or reviews are invented.
 
 [Guide: check Langley permits and application dates](https://coolcode.ca/field-notes/checking-langley-permits/).
+
+### West Kelowna permit status pilot
+
+[Open West Kelowna’s permit lookup](https://coolcode.ca/langleychanges/west-kelowna/). Search full or partial file numbers, filter by the municipality’s raw status, open an exact municipal row query and share the filtered URL. This separate City of West Kelowna source covers current and recently closed records; the layer does not expose an issue date. A final date and an expiration date each retain their own meaning.
+
+The existing daily refresh workflow runs `python3 scripts/west_kelowna.py`. It enumerates all object IDs in the municipal BuildingPermits layer, queries batches without geometry or applicant information, and checks every returned ID. It groups identical evidence under a file number while preserving variant rows and their multiplicities. Unidentified source rows are counted separately. Status histories record observed transitions and disappearances, beginning at the first baseline. Missing historical files remain searchable. Rows never establish a construction completion just by disappearing. The offline build emits a crawlable worked example, public JSON and the independent `data/west-kelowna-status.json` retrieval clock.

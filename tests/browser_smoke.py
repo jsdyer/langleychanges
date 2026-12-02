@@ -1,6 +1,7 @@
 """CI checks real bundled data and project-subpath flows; external tiles are stubbed."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
 from pathlib import Path
 import json, shutil, tempfile, threading
 from urllib.parse import parse_qs, urlsplit
@@ -18,7 +19,7 @@ def main():
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser=p.chromium.launch(); page=browser.new_page(viewport={'width':1440,'height':1050})
+                browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE")); page=browser.new_page(viewport={'width':1440,'height':1050})
                 errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
                 svg='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#dce4d5"/></svg>'
                 page.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(content_type='image/svg+xml',body=svg))
@@ -102,6 +103,24 @@ def main():
                     page.reload(); expect(page.locator('#status')).to_contain_text('could not load')
                 if slug=='langleychanges': expect(page.locator('#permit-source')).to_contain_text('could not load')
                 assert not errors, errors
+                probe = browser.new_page(viewport={"width":390,"height":844})
+                probe.goto(base)
+                probe.get_by_role("link",name="West Kelowna permits",exact=True).click()
+                assert probe.locator('link[rel="canonical"]').get_attribute("href").endswith("/west-kelowna/")
+                files = json.loads((ROOT/'dist/data/west-kelowna.json').read_text())['files']
+                example = 'PRBD20190423' if 'PRBD20190423' in files else sorted(files)[-1]
+                probe.locator('#permit').fill(example)
+                probe.wait_for_function("id => document.querySelector('#results article h3')?.textContent === id", arg=example)
+                assert example in probe.url
+                record = probe.locator('#results article').first
+                assert (files[example][0][3] or 'Unreported') in record.inner_text()
+                record.locator('summary').click()
+                assert 'UTC' in record.locator('details').inner_text()
+                probe.locator('#permit').fill('unmatched-test')
+                assert 'No matching files' in probe.locator('#count').inner_text()
+                assert probe.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                probe.screenshot(path=str(ROOT / "browser-checks" / "west-kelowna-mobile.png"))
+                probe.close()
                 browser.close()
             print('Browser flows, source links, exports, saved/deep-link state, failure handling and mobile layout passed')
         finally:server.shutdown()

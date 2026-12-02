@@ -1,7 +1,7 @@
 {
   "id": "langleychanges",
   "title": "Langley Changes",
-  "description": "Follow Langley development applications and see when Township building permits appeared or left the active list.",
+  "description": "Track Langley development applications and Township permit history, or look up a West Kelowna building permit and its status.",
   "category": "places",
   "tags": [
     "canada",
@@ -17,7 +17,7 @@
   "data_info": {
     "mode": "snapshot",
     "cadence": "Daily",
-    "detail": "City and Township planning records include application status and original documents. The Township active permit list provides folder numbers, issue dates, project descriptions and civic addresses.",
+    "detail": "City and Township planning records include application status and original documents. The Township active permit list provides folder numbers, issue dates, project descriptions and civic addresses. West Kelowna publishes its current and recently closed building permit layer.",
     "probes": [
       {
         "url": "https://coolcode.ca/langleychanges/data/applications.json",
@@ -44,6 +44,19 @@
             "listed_folders"
           ],
           "unit": "listed permit folders"
+        }
+      },
+      {
+        "url": "https://coolcode.ca/langleychanges/data/west-kelowna-status.json",
+        "path": [
+          "checked_at"
+        ],
+        "label": "West Kelowna permits checked",
+        "count_at": {
+          "path": [
+            "permit_count"
+          ],
+          "unit": "identified permit files"
         }
       }
     ]
