@@ -79,6 +79,13 @@ python3 scripts/permits.py
 
 Review source/count changes before committing. Keep existing history when refreshing Langley Changes; do not delete a baseline just to reset differences.
 
+## Links from the Langley permit guide
+
+Open a search with `#find-application=Willoughby` or `#find-permit=204+ST`.
+Encode the fragment using URLSearchParams. The page filters its saved records
+on arrival. The fragment stays out of HTTP requests but is visible in browser
+history and copied links. Existing individual record links still work.
+
 ## Privacy
 
 Only explicitly saved application IDs are stored in `coolcode:langleychanges:watchlist`. Other tools on coolcode.ca share the same browser origin, so storage keys are namespaced. Searches run against a bundled public snapshot in your browser. OpenStreetMap receives tile requests for the viewed map area. CoolCode counts page opens by tool ID. The count excludes searches and watchlist entries. Sharing places the selected record or comparison view in the URL; it does not upload private files. External source links open the original provider.

@@ -98,6 +98,13 @@ def main():
                 page.set_viewport_size({'width':390,'height':844})
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'Mobile page overflows horizontally'
                 page.screenshot(path=str(shots/'mobile.png'),full_page=True)
+                if slug=='langleychanges':
+                    page.goto(base+'#find-application=Willoughby')
+                    expect(page.locator('#query')).to_have_value('Willoughby')
+                    expect(page.locator('.result').first).to_be_visible()
+                    page.goto(base+'#find-permit='+example['id'].lower())
+                    expect(page.locator('.permit-record[open]')).to_contain_text(example['id'])
+                    assert not urlsplit(page.url).query
                 if slug!='halifaxtimelens':
                     page.route('**/data/*.json',lambda r:r.fulfill(status=503,body='Unavailable'))
                     page.reload(); expect(page.locator('#status')).to_contain_text('could not load')

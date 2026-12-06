@@ -75,6 +75,30 @@ $('permit-download').onclick = () => {
         'last_observed_utc','first_absent_current_period_utc','listing_periods','retrieved_utc'], ...rows]), 'text/csv');
 };
 
+function openPermitSearch() {
+    if (!data) return;
+    const term = new URLSearchParams(location.hash.slice(1)).get('find-permit')?.trim();
+    const id = new URLSearchParams(location.search).get('permit');
+    if (term) {
+        $('permit-type').value = $('permit-state').value = '';
+        $('permit-search').value = term;
+    } else if (id) {
+        $('permit-search').value = id;
+    }
+    filter();
+    if (term) {
+        $('permit-search').focus({preventScroll:true});
+        $('permits').scrollIntoView({block:'start'});
+    }
+    if ((id || term) && matches.length === 1 &&
+        matches[0].id.toLowerCase() === $('permit-search').value.trim().toLowerCase()) {
+        $('permit-rows').firstElementChild.open = true;
+    }
+}
+window.addEventListener('hashchange', () => {
+    if (location.hash.startsWith('#find-permit=')) openPermitSearch();
+});
+
 try {
     const response = await fetch('./data/permits.json');
     if (!response.ok) throw Error('Permit snapshot unavailable');
@@ -84,10 +108,7 @@ try {
     $('permit-source').textContent = data.listed_folders.toLocaleString() + ' listed folders · ' +
         data.source_rows.toLocaleString() + ' source rows · Checked ' + checked(data.checked_at) +
         ' Pacific · Tracking began ' + checked(data.baseline_at) + ' Pacific.';
-    const id = new URLSearchParams(location.search).get('permit');
-    if (id) $('permit-search').value = id;
-    filter();
-    if (id && matches.length === 1 && matches[0].id === id) $('permit-rows').firstElementChild.open = true;
+    openPermitSearch();
 } catch {
     $('permit-source').textContent = 'The permit snapshot could not load. Use the Township list linked below.';
 }
