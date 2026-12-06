@@ -12,3 +12,18 @@
 .permit-method{border-top:1px solid var(--line);padding-top:15px;font-size:13px}.permit-method summary{cursor:pointer}
 .permit-links{font-size:12px;margin-bottom:0}
 @media(max-width:700px){.permit-panel{padding:18px}.permit-filters{grid-template-columns:1fr;gap:0}.topbar{flex-wrap:wrap}}
+
+.topbar .brand::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  width: 34px;
+  height: 34px;
+  margin-right: .55rem;
+  background: url("./favicon.svg") center/contain no-repeat;
+}
+
+.topbar { padding-block: 12px; align-items: center; }
+.intro { padding-block: 18px; }
+h1 { font-size: clamp(32px,3.5vw,48px); margin-bottom: 10px; }
