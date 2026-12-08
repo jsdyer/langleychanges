@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-07T22:08:37+00:00",
+  "checked_at": "2026-12-08T10:51:58+00:00",
   "source": "https://gis.westkelownacity.ca/arcgis/rest/services/Public/BuildingPermits/FeatureServer/0",
-  "feature_count": 1448,
-  "permit_count": 1379,
+  "feature_count": 1445,
+  "permit_count": 1376,
   "unidentified_rows": 1
 }
