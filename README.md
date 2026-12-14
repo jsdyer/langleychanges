@@ -7,6 +7,7 @@ Search Langley development applications and track when Township building permits
 No installation or account is needed to use the tool. This repository contains its independent source, tests and GitHub Pages publishing workflow.
 
 <!-- coolcode:guide -->
+Choose Willoughby and Watch this search. When you return, expand a project to see which files changed, then mark the check reviewed. Search 08-23-0220 to compare six Township applications with separate source links.
 Search a street to see which permit folders were listed there, then open a folder to compare its issue date with the first and last times CoolCode saw it.
 Search West Kelowna by permit number or published status. Keep the city’s entry, final and expiration dates separate from the dates this tool observed its status. An issue date is unavailable from this layer.
 <!-- /coolcode:guide -->
@@ -21,6 +22,16 @@ Search West Kelowna by permit number or published status. Keep the city’s entr
 - Search Township permit folders by street, folder number, permit type or description. Inspect a shared folder link or export the filtered results as CSV.
 
 The first development application snapshot contains **644 listed applications**: 615 Township and 29 City records. One development project can have several applications; these are not building or housing-unit counts.
+
+## Follow a project or watch a search
+
+Open [08-23-0220](https://coolcode.ca/langleychanges/#find-application=08-23-0220) or choose Willoughby. The December 11, 2026 capture has 302 matching Willoughby applications across 147 project codes. Six of those files share 08-23-0220. Use **Group by municipal project** with any application search. Expand a group for each matching file’s published status and source link. Project numbers are scoped to the municipality. Uncoded applications remain separate even at the same address. Groups are paginated together, while the count, map and CSV still cover individual applications.
+
+1. Set any street, keyword, municipality, community or status group, then choose **Watch this search**. Clear the two checkboxes for changes and saved applications first. An empty result can also be watched.
+2. Return in the same browser after a public refresh. Each saved comparison shows the timestamps of both checks in UTC. Expand one update per project to see the affected files first. Choose a file number for its timeline or **Official file** to visit the original source.
+3. Use **Open results** to restore the filters. **Mark reviewed** replaces the saved comparison with the latest check. **Delete search** removes that watch without affecting saved application IDs.
+
+The report distinguishes newly matching records, first appearances in the archive, additions to known projects, changed statuses and changes to document titles or links where supplied. It does not inspect file contents. A removed listing is distinct from a record that no longer matches a filter. Neither proves a permit was issued or a project finished. Retained historical files are still searchable. A project code or ID correction can change group membership. These comparisons run when you open the tool. For email notifications, see [Township development activity subscriptions](https://www.tol.ca/building-development/development-activity).
 
 ## Development application sources and change history
 
@@ -88,7 +99,7 @@ history and copied links. Existing individual record links still work.
 
 ## Privacy
 
-Only explicitly saved application IDs are stored in `coolcode:langleychanges:watchlist`. Other tools on coolcode.ca share the same browser origin, so storage keys are namespaced. Searches run against a bundled public snapshot in your browser. OpenStreetMap receives tile requests for the viewed map area. CoolCode counts page opens by tool ID. The count excludes searches and watchlist entries. Sharing places the selected record or comparison view in the URL; it does not upload private files. External source links open the original provider.
+Explicitly saved application IDs are stored in `coolcode:langleychanges:watchlist`. Watching a search separately stores the chosen filters, capture time, archive IDs and project keys, and matching file details such as titles, document links and statuses under `coolcode:langleychanges:searches`. Delete a search from the watched list or clear site data to forget these comparisons. Anyone using the same browser profile can see them. Browser storage limits may prevent saving. Other tools on coolcode.ca share the same browser origin, so storage keys are namespaced. Searches run against a bundled public snapshot in your browser. OpenStreetMap receives tile requests for the viewed map area. CoolCode counts page opens by tool ID. The count excludes searches and watchlist entries. Sharing places the selected record or comparison view in the URL; it does not upload private files. External source links open the original provider.
 
 <!-- schedule-reliability -->
 ## Schedule reliability

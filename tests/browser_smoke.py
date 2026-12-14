@@ -1,5 +1,6 @@
 """CI checks real bundled data and project-subpath flows; external tiles are stubbed."""
 from functools import partial
+from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
@@ -76,7 +77,9 @@ def main():
                     assert 'snapshot_retrieved' in Path(info.value.path()).read_text()
                     page.locator('#query').fill('nonexistentprojectzzzz'); page.locator('#filters button[type="submit"]').click()
                     expect(page.locator('#status')).to_contain_text('No matching')
-                    page.locator('#willoughby').click(); page.locator('.result').first.wait_for()
+                    page.locator('#willoughby').click()
+                    page.locator('#results .project summary').first.click()
+                    page.locator('.result').first.wait_for()
                     snapshot=json.loads((ROOT/'web/data/permits.json').read_text())
                     expect(page.locator('#permit-source')).to_contain_text(f'{snapshot["listed_folders"]:,} listed folders')
                     example=next(r for r in snapshot['records'] if len(r['addresses'])>1)
@@ -105,6 +108,52 @@ def main():
                     page.goto(base+'#find-permit='+example['id'].lower())
                     expect(page.locator('.permit-record[open]')).to_contain_text(example['id'])
                     assert not urlsplit(page.url).query
+                if slug=='langleychanges':
+                    applications=json.loads((ROOT/'web/data/applications.json').read_text())
+                    files=[r for r in applications['records'] if r['project']=='08-23-0220']
+                    assert len(files)>=2
+                    for width in (1200,360):
+                        page.set_viewport_size({'width':width,'height':900})
+                        page.goto(base+'#find-application=08-23-0220')
+                        expect(page.locator('#group')).to_be_checked()
+                        expect(page.locator('#results .project')).to_have_count(1)
+                        expect(page.locator('#results .project .file a')).to_have_count(len(files))
+                        assert all(page.locator('#results .project .file a').nth(i).get_attribute('href').startswith('https:') for i in range(len(files)))
+                        page.locator('#results .project').screenshot(path=str(shots/f'project-{width}.png'))
+                        page.locator('#willoughby').click()
+                        area=[r for r in applications['records'] if r['community']=='Willoughby']
+                        projects=len({r['project'] for r in area if r['project']})
+                        expect(page.locator('#count')).to_have_text(str(len(area)))
+                        expect(page.locator('#project-count')).to_contain_text(f'{projects} projects')
+                        page.locator('#watch-search').click()
+                        expect(page.locator('.watch')).to_contain_text('Waiting for a newer snapshot')
+                        page.reload()
+                        expect(page.locator('.watch')).to_contain_text('Willoughby')
+                        changed=json.loads(json.dumps(applications))
+                        changed['retrieved_at']=(datetime.fromisoformat(applications['retrieved_at'])+timedelta(days=1)).isoformat()
+                        for record in changed['records']:
+                            if record['id'] in [r['id'] for r in files[:2]]:
+                                record['status']='Changed in test'
+                        page.route('**/data/applications.json',lambda route:route.fulfill(json=changed))
+                        page.reload()
+                        expect(page.locator('.watch')).to_contain_text('1 update across 2 changed files')
+                        page.locator('.watch summary').click()
+                        expect(page.locator('.watch .file a')).to_have_count(len(files))
+                        expect(page.locator('.watch .affected')).to_have_count(2)
+                        for file in files[:2]:
+                            expect(page.locator('.watch .affected').filter(has_text=file['application'])).to_contain_text('Changed in test')
+                        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                        page.locator('.watch').screenshot(path=str(shots/f'watch-{width}.png'))
+                        page.locator('.watch .affected button').first.click()
+                        expect(page.locator('#detail')).to_contain_text('Changed in test')
+                        page.get_by_role('button',name='Open results').click()
+                        expect(page.locator('#community')).to_have_value('Willoughby')
+                        page.get_by_role('button',name='Mark reviewed').click()
+                        expect(page.locator('.watch')).to_contain_text('Waiting for a newer snapshot')
+                        page.get_by_role('button',name='Delete search').click()
+                        assert page.evaluate("localStorage.getItem('coolcode:langleychanges:searches')===null")
+                        page.unroute('**/data/applications.json')
+                        page.goto(base)
                 if slug!='halifaxtimelens':
                     page.route('**/data/*.json',lambda r:r.fulfill(status=503,body='Unavailable'))
                     page.reload(); expect(page.locator('#status')).to_contain_text('could not load')

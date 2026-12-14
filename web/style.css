@@ -27,3 +27,30 @@
 .topbar { padding-block: 12px; align-items: center; }
 .intro { padding-block: 18px; }
 h1 { font-size: clamp(32px,3.5vw,48px); margin-bottom: 10px; }
+
+/* File counts stay separate from the number of municipal projects. */
+.save-area{margin-top:14px;padding:12px;background:var(--soft);font-size:12px;line-height:1.55}
+.save-area p{margin:8px 0 0}
+#watch-message:not(:empty){font-weight:650;margin-top:8px}
+#watch-panel{padding:20px;background:var(--card);border:1px solid var(--line);margin-bottom:20px;border-radius:9px;font-size:14px;line-height:1.5}
+#watch-panel>p{max-width:85ch}
+#watches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,32rem),1fr));gap:16px;align-items:start}
+.watch{min-width:0;border-left:4px solid var(--accent);background:var(--soft);padding:16px;overflow-wrap:anywhere}
+.watch h3{font:400 24px/1.22 Georgia,serif;margin:0}
+.watch .actions{margin-top:14px;gap:8px}
+.watch .clock{font-size:12px}
+.watch p{margin:6px 0}
+.watch .project{background:var(--card);padding-inline:12px;margin-top:8px}
+.project{font-size:13px;border-top:1px solid var(--line);line-height:1.55;overflow-wrap:anywhere}
+.project summary{padding:12px 6px;font-weight:650;cursor:pointer;color:var(--accent)}
+.project small{display:block;font-size:12px;font-weight:400;color:var(--ink);margin-top:3px}
+.file{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 6px;border-top:1px solid var(--line)}
+.file span{font-size:12px}
+.file small,.file ul{width:100%}
+.file ul{padding-left:18px;margin:0}
+.file.affected{background:#fff2d9;border-left:3px solid #aa672e}
+.file a{margin-left:auto;font-size:12px}
+.file button,.file .result{display:inline-block;width:auto;color:var(--accent);font-weight:650;padding:8px;border:1px solid var(--accent);overflow-wrap:anywhere;text-align:left}
+#project-count{margin:4px 0}
+.results{padding:0 6px}
+@media(max-width:680px){#watch-panel,.watch{padding:12px}#results:has(.project){max-height:52vh}}
