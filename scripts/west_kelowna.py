@@ -4,6 +4,7 @@ from datetime import date, datetime, timezone
 import gzip
 import json
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -57,14 +58,41 @@ def history(current, previous, checked):
     return timeline
 
 
-if __name__ == "__main__":
-    files, rows, unidentified = collect()
-    directory = ROOT / "web/data"
-    status = {"checked_at":datetime.now(timezone.utc).isoformat(timespec="seconds"), "source":LAYER, "feature_count":rows, "permit_count":len(files), "unidentified_rows":unidentified}
+def validate_snapshot(data, status):
+    files, events = data["files"], data["history"]
+    rows = sum(row[-1] for variants in files.values() for row in variants)
+    if (not files or not files.keys() <= events.keys() or status["source"] != LAYER
+            or len(files) != status["permit_count"]
+            or rows + status["unidentified_rows"] != status["feature_count"]
+            or datetime.fromisoformat(status["checked_at"]).tzinfo is None):
+        raise ValueError("West Kelowna archive and source details do not agree")
+
+
+def refresh(directory, get=request):
     archive = directory / "west-kelowna.json.gz"
+    clock = directory / "west-kelowna-status.json"
+    try:
+        files, rows, unidentified = collect(get)
+    except (TimeoutError, ConnectionError, URLError) as exc:
+        # Only recover from transport failures. Schema errors and incomplete
+        # batches still stop publication, as does a missing or damaged backup.
+        if isinstance(exc, HTTPError) and exc.code not in (408, 429, 500, 502, 503, 504):
+            raise
+        if not archive.is_file() or not clock.is_file():
+            raise
+        status = json.loads(clock.read_text())
+        validate_snapshot(json.loads(gzip.decompress(archive.read_bytes())), status)
+        print(f"::warning::West Kelowna unavailable ({type(exc).__name__}). Keeping the complete {status['checked_at']} snapshot.")
+        return
+    status = {"checked_at":datetime.now(timezone.utc).isoformat(timespec="seconds"), "source":LAYER, "feature_count":rows, "permit_count":len(files), "unidentified_rows":unidentified}
     previous = json.loads(gzip.decompress(archive.read_bytes()))["history"] if archive.exists() else {}
     timeline = history(files, previous, status["checked_at"])
     results = {"files":files, "history":timeline}
+    validate_snapshot(results, status)
     archive.write_bytes(gzip.compress(json.dumps(results,separators=(",",":")).encode(),mtime=0))
-    (directory/"west-kelowna-status.json").write_text(json.dumps(status, indent=2)+"\n")
+    clock.write_text(json.dumps(status, indent=2)+"\n")
     print(status)
+
+
+if __name__ == "__main__":
+    refresh(ROOT / "web/data")

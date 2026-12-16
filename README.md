@@ -126,6 +126,8 @@ come from `tool.json`. No ratings or reviews are invented.
 
 ### West Kelowna permit status pilot
 
+If West Kelowna times out, its last complete archive and original check time are preserved so validated Langley updates can still publish. A warning appears after 48 hours. Missing archives, inconsistent counts and incomplete responses still fail validation.
+
 [Open West Kelowna’s permit lookup](https://coolcode.ca/langleychanges/west-kelowna/). Search full or partial file numbers, filter by the municipality’s raw status, open an exact municipal row query and share the filtered URL. This separate City of West Kelowna source covers current and recently closed records; the layer does not expose an issue date. A final date and an expiration date each retain their own meaning.
 
 The existing daily refresh workflow runs `python3 scripts/west_kelowna.py`. It enumerates all object IDs in the municipal BuildingPermits layer, queries batches without geometry or applicant information, and checks every returned ID. It groups identical evidence under a file number while preserving variant rows and their multiplicities. Unidentified source rows are counted separately. Status histories record observed transitions and disappearances, beginning at the first baseline. Missing historical files remain searchable. Rows never establish a construction completion just by disappearing. The offline build emits a crawlable worked example, public JSON and the independent `data/west-kelowna-status.json` retrieval clock.

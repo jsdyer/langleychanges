@@ -1,3 +1,6 @@
+import {checkDelayed} from '../model.mjs?v=3';
+
+document.querySelector('#permit-delay').hidden = !checkDelayed(document.querySelector('#source-date').dateTime);
 const search = document.querySelector('#permit');
 const status = document.querySelector('#status');
 const output = document.querySelector('#results');

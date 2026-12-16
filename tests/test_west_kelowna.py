@@ -1,9 +1,11 @@
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.error import URLError, HTTPError
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from west_kelowna import collect, history, summarize
+from west_kelowna import collect, history, summarize, refresh
 
 
 def row(object_id, status="Pending", key="ONE"):
@@ -12,6 +14,29 @@ def row(object_id, status="Pending", key="ONE"):
 
 
 class WestKelownaTests(unittest.TestCase):
+    def test_transport_failure_keeps_only_a_complete_dated_snapshot(self):
+        def healthy(**query):
+            if 'returnIdsOnly' in query: return {'objectIds':[1]}
+            return {'features':[{'attributes':row(1)}]}
+        def offline(**query):
+            if 'returnIdsOnly' in query: return {'objectIds':[1, 2]}
+            raise URLError(TimeoutError())
+        def missing(**query):
+            raise HTTPError('https://example.org', 404, 'Not Found', {}, None)
+        with TemporaryDirectory() as folder:
+            directory = Path(folder)
+            with self.assertRaises(URLError): refresh(directory, offline)
+            refresh(directory, healthy)
+            previous = {p.name:p.read_bytes() for p in directory.iterdir()}
+            refresh(directory, offline)
+            self.assertEqual(previous, {p.name:p.read_bytes() for p in directory.iterdir()})
+            with self.assertRaises(HTTPError): refresh(directory, missing)
+            with self.assertRaisesRegex(ValueError,'duplicate'):
+                refresh(directory, lambda **q: {'objectIds':[1,1]})
+            clock = directory/'west-kelowna-status.json'
+            clock.write_text(clock.read_text().replace('"permit_count": 1','"permit_count": 2'))
+            with self.assertRaisesRegex(ValueError,'do not agree'): refresh(directory, offline)
+
     def test_file_identity_and_missing_feature_id(self):
         grouped = summarize([row(1),row(2),row(3,"Finaled"),row(4,key=None)])
         self.assertEqual(list(grouped),["ONE"])

@@ -170,6 +170,10 @@ def main():
                 probe.goto(base)
                 probe.get_by_role("link",name="West Kelowna permits",exact=True).click()
                 assert probe.locator('link[rel="canonical"]').get_attribute("href").endswith("/west-kelowna/")
+                west_stamp = json.loads((ROOT/'dist/data/west-kelowna-status.json').read_text())['checked_at']
+                assert probe.locator('#source-date').get_attribute('datetime') == west_stamp
+                west_stale = probe.evaluate('stamp => Date.now() - Date.parse(stamp) > 48*3600000', west_stamp)
+                assert probe.locator('#permit-delay').is_visible() == west_stale
                 files = json.loads((ROOT/'dist/data/west-kelowna.json').read_text())['files']
                 example = 'PRBD20190423' if 'PRBD20190423' in files else sorted(files)[-1]
                 probe.locator('#permit').fill(example)
