@@ -70,7 +70,16 @@ def parse_city(html):
                         'project':'','application':field('Application type'),'date':date,'status':status,
                         'community':'Langley City','description':description,'url':CITY+'#'+button['id'],
                         'documents':documents,'milestones':milestones,'geometry':None,'bbox':None})
-    if len(records)<10:raise ValueError('City source unexpectedly small')
+    if len(records)<10:
+        body=text(soup.get_text(' ',strip=True)).casefold()
+        headings=soup.select('h3')
+        raise ValueError(
+            f"City source unexpectedly small. chars={len(html)}, h3={len(headings)}, "
+            f"button[aria-controls]={len(soup.select('button[aria-controls]'))}, "
+            f"button.accordion__trigger[aria-controls]={len(records)}, "
+            f"project_codes={bool(CITY_FILE.search(body))}, "
+            f"current_status={'current status:' in body}, application_type={'application type:' in body}"
+        )
     return records
 
 def city():
@@ -78,11 +87,38 @@ def city():
         return parse_city(response.read().decode('utf-8'))
 
 TRACKED=('title','status','description','application','community','date','documents','milestones')
+
+# The City exposes a page panel ID and puts the actual file numbers in its
+# heading. Keep the saved ID for watchlists but never inherit another file's
+# history just because a panel was reused.
+CITY_FILE = re.compile(r'\b(DVP|DP|RZ|OCP|SD)\s*(\d{1,3})\s*[-–—]\s*(\d{2})\b', re.I)
+
+def city_files(title):
+    return {(prefix.upper(), int(number), year) for prefix, number, year in CITY_FILE.findall(title)}
+
+def check_city_match(prior, current):
+    if current.get('jurisdiction') != 'City':
+        return
+    new_files = city_files(current['title'])
+    if not new_files:
+        return
+    old_files = city_files(prior['title'])
+    # A temporary heading without file numbers should not bypass the check.
+    for event in reversed(prior.get('history', [])):
+        if old_files:
+            break
+        old_files = city_files(event['changes'].get('title', {}).get('before') or '')
+    if old_files and old_files.isdisjoint(new_files):
+        raise ValueError(f"City file numbers changed for {current['id']}. Review the panel before merging history.")
+
 def reconcile(records, previous, day):
     old={r['id']:r for r in previous.get('records',[])};baseline=not old;result=[]
+    if len(old)!=len(previous.get('records',[])):raise ValueError('Duplicate records in saved history')
     if len({r['id'] for r in records})!=len(records):raise ValueError('Duplicate record IDs')
     for record in records:
         prior=old.pop(record['id'],None);r=dict(record)
+        if prior:
+            check_city_match(prior, record)
         r['first_seen']=prior['first_seen'] if prior else day
         r['baseline']=prior.get('baseline',False) if prior else baseline
         r['history']=list(prior.get('history',[])) if prior else []
@@ -90,7 +126,7 @@ def reconcile(records, previous, day):
             changes={k:{'before':prior.get(k),'after':r.get(k)} for k in TRACKED if prior.get(k)!=r.get(k)}
             if prior.get('missing_since'):changes['listed']={'before':False,'after':True}
             if changes:r['history'].append({'date':day,'changes':changes})
-        r['last_changed']=r['history'][-1]['date'] if r['history'] else ('' if r['baseline'] else day)
+        r['last_changed']=r['history'][-1]['date'] if r['history'] else ('' if r['baseline'] else r['first_seen'])
         r['missing_since']='';result.append(r)
     # Disappearance from a portal is not evidence of completion or cancellation.
     for r in old.values():

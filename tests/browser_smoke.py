@@ -63,6 +63,11 @@ def main():
                     page.locator('[data-place="city"]').click(); page.locator('.result').first.wait_for()
                 else:
                     page.locator('.result').first.wait_for(); expect(page.locator('#count')).to_have_text(f"{len(json.loads((ROOT/'web/data/applications.json').read_text())['records']):,}")
+                    stamp = json.loads((ROOT/'web/data/applications.json').read_text())['retrieved_at']
+                    stale = page.evaluate("d => Date.now() - Date.parse(d) > 172800000", stamp)
+                    assert page.locator('#snapshot-delay').is_visible() == stale
+                    if stale:
+                        expect(page.locator('#snapshot-delay')).to_contain_text(page.locator('#snapshot-short').inner_text())
                     page.locator('#changed').check(); assert int(page.locator('#count').inner_text().replace(',','')) <= len(json.loads((ROOT/'web/data/applications.json').read_text())['records'])
                     page.locator('#city-preset').click(); page.locator('.result').first.wait_for()
                     assert page.locator('#result-heading').evaluate('e => e === document.activeElement')

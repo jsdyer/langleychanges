@@ -1,7 +1,7 @@
 import {byProject} from './projects.mjs';
 import {projectResult,projectCount,mountSearches} from './watches.mjs';
 import {$,el,link,download,csv,share,baseMap,fillSelect,dateLabel} from './common.mjs';
-import {PAGE_SIZE,filterRecords,statusGroup,readWatchlist} from './model.mjs';
+import {PAGE_SIZE,filterRecords,statusGroup,readWatchlist,checkDelayed} from './model.mjs?v=3';
 const KEY='coolcode:langleychanges:watchlist';let watchlist=[];try{watchlist=readWatchlist(localStorage.getItem(KEY));}catch{}
 const map=baseMap('map',[49.12,-122.59],12);let data,results=[],page=0,selected='',layer;const highlight=L.geoJSON(null,{style:{color:'#3d273e',weight:4,fillOpacity:.25}}).addTo(map);
 function params(){return {query:$('query').value,jurisdiction:$('jurisdiction').value,community:$('community').value,status:$('status-filter').value,changed:$('changed').checked,saved:$('saved').checked,watchlist,sort:$('sort').value};}
@@ -53,4 +53,7 @@ function restoreSearch(criteria) {
   showMatches();
 }
 window.addEventListener('hashchange', openApplicationSearch);
-try{const response=await fetch('./data/applications.json');if(!response.ok)throw Error('Snapshot unavailable');data=await response.json();fillSelect('community',data.records.map(r=>r.community));$('total').textContent=data.records.length.toLocaleString();$('snapshot-short').textContent=dateLabel(data.retrieved_at);$('freshness').textContent=`Retrieved ${dateLabel(data.retrieved_at)}. Change tracking began ${dateLabel(data.tracking_started)}.`;$('tracking').textContent=`Tracking began ${dateLabel(data.tracking_started)}. The first snapshot establishes a baseline.`;render();mountSearches(data,params,restoreSearch,r=>select(r,true,true));const id=new URLSearchParams(location.hash.slice(1)).get('application');const r=data.records.find(r=>r.id===id);if(r)select(r,true,true);else openApplicationSearch();}catch(e){$('status').classList.add('error');$('status').textContent='The application snapshot could not load. Please reload or use the official portals below.';}
+try{const response=await fetch('./data/applications.json');if(!response.ok)throw Error('Snapshot unavailable');data=await response.json();fillSelect('community',data.records.map(r=>r.community));$('total').textContent=data.records.length.toLocaleString();$('snapshot-short').textContent=dateLabel(data.retrieved_at);
+$('delay-date').textContent=dateLabel(data.retrieved_at);
+$('snapshot-delay').hidden=!checkDelayed(data.retrieved_at);
+$('freshness').textContent=`Retrieved ${dateLabel(data.retrieved_at)}. Change tracking began ${dateLabel(data.tracking_started)}.`;$('tracking').textContent=`Tracking began ${dateLabel(data.tracking_started)}. The first snapshot establishes a baseline.`;render();mountSearches(data,params,restoreSearch,r=>select(r,true,true));const id=new URLSearchParams(location.hash.slice(1)).get('application');const r=data.records.find(r=>r.id===id);if(r)select(r,true,true);else openApplicationSearch();}catch(e){$('status').classList.add('error');$('status').textContent='The application snapshot could not load. Please reload or use the official portals below.';}

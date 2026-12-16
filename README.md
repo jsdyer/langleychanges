@@ -40,7 +40,11 @@ The report distinguishes newly matching records, first appearances in the archiv
 
 Tracking began **2026-11-18**. The first snapshot is a baseline: older applications are not falsely marked new. Subsequent snapshots record changed fields, first appearances, disappearance and reappearance. Source milestones are shown separately from changes observed by this tool. A disappearance is not evidence of completion or cancellation. Original status text is preserved beside broad filter groups.
 
-Stable source record IDs connect snapshots. A source layout/schema change, duplicate ID, incomplete ArcGIS pagination, or loss of over 20% of a municipality’s active records stops refresh for review. History is retained in `web/data/applications.json` and Git history. Applicant contacts are not copied; only public project information is included.
+Township snapshots use the folder number. For City applications, watchlists retain the portal’s page panel ID. When a heading contains recognizable file numbers, we compare them with the last known numbers for that panel. If none match, the refresh stops for review before attaching an unrelated application to its history. Headings without recognizable numbers still rely on the panel ID.
+
+A source layout change, duplicate ID, incomplete ArcGIS pagination or loss of over 20% of a municipality’s active records also stops the refresh. History is retained in `web/data/applications.json` and Git history. We keep public project information and exclude applicant contacts.
+
+An unchanged refresh leaves the last change date alone. For applications first seen after the initial baseline, this is the first observed date until a later event occurs. Three such records in the December 11 capture had inherited the refresh date. The corrected dates come from their saved first observations.
 
 Contains information from the linked municipal sources, subject to their terms. OpenStreetMap contributors supply the basemap; Leaflet's licence is included in `web/vendor/LICENSE`.
 
@@ -78,6 +82,8 @@ The build writes `dist/` and works at the project subpath `/langleychanges/`. Do
 ## Data refreshes
 
 `.github/workflows/refresh.yml` runs daily (08:47 UTC) and can be started manually from Actions → Data snapshot · Refresh and publish. GitHub schedules can be delayed and may be paused for inactive public repositories; the visible retrieval date is the source of truth.
+
+The tool shows a delay notice when the last complete application check is more than 48 hours old. A short City response stops the refresh and reports counts and the presence of expected labels without logging the page contents.
 
 The workflow fetches and validates complete source responses, runs unit/browser checks, then commits the snapshot with GitHub’s Actions token and deploys the same tested build. Failed refreshes do not replace the last successful deployment. A normal non-force push protects concurrent edits; a rejected push stops deployment. This is the only workflow with `contents: write`; ordinary checks use read-only repository access.
 

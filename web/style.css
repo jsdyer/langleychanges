@@ -54,3 +54,5 @@ h1 { font-size: clamp(32px,3.5vw,48px); margin-bottom: 10px; }
 #project-count{margin:4px 0}
 .results{padding:0 6px}
 @media(max-width:680px){#watch-panel,.watch{padding:12px}#results:has(.project){max-height:52vh}}
+#snapshot-delay { padding: .85rem 1rem; margin: 0 0 1rem; border-left: .3rem solid #965807; background: #fff2cf; color: #483319; line-height: 1.5 }
+#snapshot-delay a { color: inherit; text-decoration: underline }
