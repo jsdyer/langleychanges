@@ -24,7 +24,10 @@ def parse_page(body):
     if not table or [c.get_text(strip=True) for c in table.find_all('th')] != HEADINGS:
         raise ValueError('Township table headings changed')
     pager = table.select_one('tr.myPager')
-    current = int(pager.select_one('span').get_text(strip=True)) if pager else 1
+    labels = [span.get_text(strip=True) for span in pager.select('span')] if pager else ['1']
+    if len(labels) != 1 or not re.fullmatch(r'[1-9][0-9]*', labels[0]):
+        raise ValueError('Invalid Township page number')
+    current = int(labels[0])
     links = set()
     for link in pager.select('a') if pager else []:
         match = PAGER.fullmatch(link.get('href', ''))
@@ -45,8 +48,19 @@ def parse_page(body):
         rows.append((folder, address, issued, kind, description))
     if not rows:
         raise ValueError('Empty Township permit page')
-    fields = {el['name']: el.get('value', '') for el in soup.select('input[type="hidden"][name]')}
-    if not {'__VIEWSTATE', '__EVENTVALIDATION'} <= fields.keys():
+    hidden = soup.select('input[type="hidden"][name]')
+    fields = {el['name']: el.get('value', '') for el in hidden}
+    if len(fields) != len(hidden):
+        raise ValueError('Duplicate Township form fields')
+    # The new Township form numbers pages from zero. Only accept the unfiltered
+    # list, and carry the originating page's state unchanged to each postback.
+    if '__TOLPAGE' in fields or '__TOLPREVPERMITTYPE' in fields:
+        if (not {'__TOLPAGE', '__TOLPREVPERMITTYPE', '__EVENTTARGET', '__EVENTARGUMENT'} <= fields.keys()
+                or '__VIEWSTATE' in fields or '__EVENTVALIDATION' in fields):
+            raise ValueError('Incomplete or mixed Township form state')
+        if fields['__TOLPAGE'] != str(current - 1) or fields['__TOLPREVPERMITTYPE'] != '':
+            raise ValueError('Unexpected Township page or filter state')
+    elif not (fields.get('__VIEWSTATE') and fields.get('__EVENTVALIDATION')):
         raise ValueError('Township form state missing')
     return current, links, rows, fields
 
@@ -79,7 +93,7 @@ def fetch_pages():
     first = read()
     last = read(first, 'Last') if 'Last' in first[1] else first
     total = last[0]
-    if 'Last' in last[1]:
+    if 'Last' in last[1] or (total == 1 and 'Last' in first[1]):
         raise ValueError('Malformed final page')
     if any(k.isdigit() and int(k)>total for k in first[1]):
         raise ValueError('Missing final-page control')
@@ -103,6 +117,8 @@ def fetch_pages():
         raise ValueError('Listing changed during collection')
     rows = []
     for i in range(1,total+1):
+        if any(k.isdigit() and not 1 <= int(k) <= total for k in pages[i][1]):
+            raise ValueError('Unexpected Township page link')
         page_rows=pages[i][2]
         if i < total and len(page_rows) != len(first[2]):
             raise ValueError('Short interior page')
