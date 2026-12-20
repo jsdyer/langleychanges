@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {filterRecords,statusGroup,readWatchlist,checkDelayed} from '../web/model.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {filterRecords,statusGroup,statusCounts,readWatchlist,checkDelayed} from '../web/model.mjs';
 const a={id:'a',title:'208 Street',project:'1',application:'DP1',description:'Rental homes',community:'Willoughby',jurisdiction:'Township',status:'ACTIVE',date:'2026-01-01',history:[],baseline:true,first_seen:'2026-11-18',last_changed:'',missing_since:''};
 test('first snapshot is not a change or new application',()=>assert.equal(filterRecords([a],{changed:true}).length,0));
 test('filters compose and saved IDs are exact',()=>{assert.equal(filterRecords([a],{query:'rental',community:'Willoughby',saved:true,watchlist:['a']}).length,1);assert.equal(filterRecords([a],{saved:true,watchlist:['ab']}).length,0);assert.equal(filterRecords([a],{jurisdiction:'City'}).length,0);});
@@ -8,4 +8,14 @@ test('delay notice starts after two missed daily application checks',()=>{
  const stamp='2026-12-11T10:53:10Z', deadline=Date.parse('2026-12-13T10:53:10Z');
  assert.equal(checkDelayed(stamp,deadline),false);
  assert.equal(checkDelayed(stamp,deadline+1),true);
+});
+
+test('counts on the map represent files in the other filters, including uncoded ones',()=>{
+  const rows=[a,{...a,status:'Completed'}, {...a,project:'',status:'Permit issued'}, {...a,community:'Aldergrove',status:'Cancelled'}];
+  const counts=statusCounts(filterRecords(rows,{community:'Willoughby'}));
+  assert.equal(counts.get(''),3);
+  assert.equal(counts.get('In progress'),1);
+  assert.equal(counts.get('Completed'),1);
+  assert.equal(counts.get('Approved / issued'),1);
+  assert.equal(statusCounts([]).get(''),0);
 });

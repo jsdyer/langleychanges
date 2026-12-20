@@ -1,17 +1,43 @@
 import {byProject} from './projects.mjs';
 import {projectResult,projectCount,mountSearches} from './watches.mjs';
 import {$,el,link,download,csv,share,baseMap,fillSelect,dateLabel} from './common.mjs';
-import {PAGE_SIZE,filterRecords,statusGroup,readWatchlist,checkDelayed} from './model.mjs?v=3';
+import {PAGE_SIZE,filterRecords,statusGroup,statusCounts,readWatchlist,checkDelayed} from './model.mjs?v=plan';
 const KEY='coolcode:langleychanges:watchlist';let watchlist=[];try{watchlist=readWatchlist(localStorage.getItem(KEY));}catch{}
-const map=baseMap('map',[49.12,-122.59],12);let data,results=[],page=0,selected='',layer;const highlight=L.geoJSON(null,{style:{color:'#3d273e',weight:4,fillOpacity:.25}}).addTo(map);
+const map=baseMap('map',[49.12,-122.59],12);let data,results=[],page=0,selected='',layer;const highlight=L.geoJSON(null,{style:{color:'#a53505',weight:4,fillOpacity:.25}}).addTo(map);
 function params(){return {query:$('query').value,jurisdiction:$('jurisdiction').value,community:$('community').value,status:$('status-filter').value,changed:$('changed').checked,saved:$('saved').checked,watchlist,sort:$('sort').value};}
-function render(){if(!data)return;results=filterRecords(data.records,params());
+const stages = $('status-filter');
+const stageButtons = [...stages.options].map(option=>{
+  const button = el('button');
+  button.type = 'button';
+  button.value = option.value;
+  button.append(el('strong'), el('span',option.text));
+  button.onclick = ()=>{
+    stages.value = button.value === stages.value ? '' : button.value;
+    filter();
+  };
+  $('stage-counts').append(button);
+  return button;
+});
+function render(){
+  if (!data) return;
+  const matches = filterRecords(data.records,{...params(),status:''});
+  const counts = statusCounts(matches);
+  for (const button of stageButtons) {
+    button.firstChild.textContent = (counts.get(button.value) || 0).toLocaleString('en-CA');
+    button.setAttribute('aria-pressed',String(button.value === stages.value));
+  }
+  $('stage-counts').parentElement.hidden=false;
+  results=stages.value ? matches.filter(r=>statusGroup(r)===stages.value) : matches;
+  $('list-jump').textContent='View results ('+results.length.toLocaleString('en-CA')+') ↓';
+
 const groups=byProject(results);
 const grouped=$('group').checked;
 const rows=grouped?[...groups.values()]:results.map(r=>[r]);
 $('project-count').textContent=results.length?projectCount(groups)+' in these results.':'';
 page=Math.min(page,Math.max(0,Math.ceil(rows.length/PAGE_SIZE)-1));$('count').textContent=results.length.toLocaleString();$('status').textContent=results.length?(grouped?'Expand a project or select a file to see its record.':'Select an application to read its record.'):$('changed').checked?'No changes have been observed in these results since tracking began.':'No matching applications. Try another search or clear the filters.';$('csv').disabled=!results.length;
-if(layer)layer.remove();const mapped=results.filter(r=>r.geometry);layer=L.geoJSON(mapped.map(r=>({type:'Feature',geometry:r.geometry,properties:{id:r.id}})),{style:{color:'#725673',weight:2,fillOpacity:.12},onEachFeature:(f,l)=>{const r=results.find(r=>r.id===f.properties.id);l.bindTooltip(el('span',r.title));l.on('click',()=>select(r,false,true));}}).addTo(map);highlight.bringToFront();$('fit').disabled=!mapped.length;$('map-caption').textContent=`${mapped.length} Township application outlines in these results. City applications remain in the list; no City location has been guessed.`;
+if(layer)layer.remove();const mapped=results.filter(r=>r.geometry);layer=L.geoJSON(mapped.map(r=>({type:'Feature',geometry:r.geometry,properties:{id:r.id}})),{style:{color:'#164aa3',weight:2,fillOpacity:.12},onEachFeature:(f,l)=>{const r=results.find(r=>r.id===f.properties.id);l.bindTooltip(el('span',r.title));l.on('click',()=>select(r,false,true));}}).addTo(map);highlight.bringToFront();$('fit').disabled=!mapped.length;
+$('map-jump').disabled=!mapped.length;
+$('map-jump').textContent=mapped.length?'View map ↓':'No mapped files';$('map-caption').textContent=`${mapped.length} Township application outlines in these results. City applications remain in the list; no City location has been guessed.`;
 $('results').replaceChildren();for (const files of rows.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)) {
   const r=files[0];
   if (grouped && r.project?.trim()) {
@@ -31,6 +57,15 @@ function showMatches(){
   target.tabIndex=-1;target.focus();target.scrollIntoView({block:'start'});
 }
 function filter(){page=0;render();}$('filters').onsubmit=e=>{e.preventDefault();filter();showMatches();};for(const id of ['jurisdiction','community','status-filter','sort','changed','saved','group'])$(id).onchange=filter;function clear(){for(const id of ['query','jurisdiction','community','status-filter'])$(id).value='';$('changed').checked=false;$('saved').checked=false;$('group').checked=false;$('sort').value='date';} $('clear').onclick=()=>{clear();filter();};$('willoughby').onclick=()=>{clear();$('community').value='Willoughby';$('group').checked=true;filter();$('fit').click();showMatches();};$('city-preset').onclick=()=>{clear();$('jurisdiction').value='City';filter();showMatches();};$('fit').onclick=()=>{if(layer?.getBounds().isValid())map.fitBounds(layer.getBounds(),{maxZoom:15,padding:[25,25]});};$('prev').onclick=()=>{page--;render();};$('next').onclick=()=>{page++;render();};$('csv').onclick=()=>download('langley-applications.csv',csv([['municipality','address','project','application','application_date','published_status','community','description','source','first_observed','last_observed_change','no_longer_listed_since','snapshot_retrieved'],...results.map(r=>[r.jurisdiction,r.title,r.project,r.application,r.date,r.status,r.community,r.description,r.url,r.first_seen,r.last_changed,r.missing_since,data.retrieved_at])]),'text/csv');
+$('list-jump').onclick=()=>{filter();showMatches();};
+$('back-list').onclick=showMatches;
+$('back-search').onclick=()=>{$('query').focus();$('filters').scrollIntoView({block:'start'});};
+$('map-jump').onclick=()=>{
+  filter();
+  $('fit').click();
+  $('map-tools').focus();
+  $('stage-heading').scrollIntoView({block:'start'});
+};
 function openApplicationSearch() {
   const term = new URLSearchParams(location.hash.slice(1)).get('find-application')?.trim();
   if (!term || !data) return;

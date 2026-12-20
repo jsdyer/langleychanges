@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 222" fill="none" stroke="#e0f5ff" stroke-width="1.5" stroke-linejoin="round">
+  <title>A streetscape in architectural elevation with a construction crane</title>
+  <defs>
+    <pattern id="panes" width="26" height="23" patternUnits="userSpaceOnUse" y="0">
+      <rect x="3" y="3" width="18" height="14" fill="#1f5784" stroke="#a3d8ef"/>
+      <path d="M11 3v14m-8-9h18M0 21h26" stroke="#a3d8ef" stroke-width="1"/>
+    </pattern>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 6 6 0" stroke="#529ac7"/>
+    </pattern>
+    <g id="crane">
+      <g stroke-width="2" stroke="#ffd476">
+        <path d="M0 149V5h12v144M-81 5V-7h235L168 5Z" fill="#174973"/>
+        <path d="M0 145 12 133 0 121 12 109 0 97 12 85 0 73 12 61 0 49 12 37 0 25 12 13
+          M-81 5l12-12 12 12 12-12 12 12 12-12 12 12 12-12 12 12 12-12 12 12 12-12 12 12 12-12 12 12 12-12 12 12 12-12 12 12 12-12 12 12 12-12"/>
+        <path d="M-75-7 6-33 137-7M-3-7 6-33 15-7M6-33 80-7M118 5v40m5-40v40M120 47v6q0 7-6 2" stroke-width="1.5"/>
+        <path d="M115 43h10l-3 6h-5ZM-80 6h24v15h-24ZM13 8h15l5 15H13Z" fill="#ffbf44"/>
+        <path d="M-6 24h40M16 11h10l2 6H16Z" stroke="#0a385c" fill="#0a385c"/>
+      </g>
+    </g>
+    <g id="cedar" stroke="#91d1e5">
+      <path d="M0 0v-18M-14-12l9-12h-6l8-12h-5l8-20 8 20H3l8 12H5l9 12Z" fill="#0c3458"/>
+      <path d="M-7-17 0-23 6-18M0-12v-30m-4 13 4-4 4 4"/>
+    </g>
+    <g id="tree" stroke="#bedfed">
+      <path d="M0-8C-22-4-19-25-13-27-20-47-3-60 5-53q11 1 9 17c12 23 0 29-14 28Z" fill="#103c64"/>
+      <path d="M0 0v-39m-9 6 9 8 9-9M0-14l9-8m-16-1 7 5"/>
+    </g>
+    <g id="townhouse" fill="#123e63">
+      <path d="M0 0v-63h51V0M0-57h52v5H0Z"/>
+      <path d="M-4-63 26-83 55-63Zm5 0 25-17 24 17M0-28h51m-51 4h51"/>
+      <path fill="url(#hatch)" d="M1-64l25-16 23 16Z"/>
+      <path fill="#7ab2d3" d="M9-47h12v15H9Zm19 0h13v15H28ZM26-20h14v20H26Z"/>
+      <path d="M15-47v15m20-15v15M8-21h13v12H8Z"/>
+      <path d="M8-14h13M14-21v12M27-12h13" stroke-width="1"/>
+    </g>
+    <g id="tick" stroke="#80b2cf" stroke-width="1">
+      <path d="M0-8V8M-4 4l8-8"/>
+    </g>
+  </defs>
+  <path d="M7 182H618M24 199H605M391 17V209M337 9V209M89 68v144M550 61v151M29 115h260M242 42h210" stroke="#83adce" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+  <path d="M465 56h130m-11-8v120m-4-108 8-8m-8 134 8-8m-49-81h56" stroke="#86b6d7" stroke-width="1"/>
+  <g fill="#103b64">
+    <path d="M145 182V86h92v96m-93-97h95v5h-95Z" stroke="#89c0df"/>
+    <path d="M155 92h75v90h-75Z" fill="url(#panes)" opacity=".7"/>
+  </g>
+  <use href="#crane" x="139" y="42"/>
+  <use href="#cedar" x="32" y="182"/>
+  <use href="#cedar" transform="translate(53 182) scale(1.35)"/>
+  <g stroke="#ecf9ff" fill="#123b60">
+    <path d="M279 182V60h30V44h28V36h55v24h34v122Z"/>
+    <path fill="url(#panes)" d="M289 69h127v113H289Z"/>
+    <path d="M282 61h143M277 67h154M272 113h159M272 136h159M272 159h159" stroke-width="2.5"/>
+    <path fill="url(#hatch)" d="M338 43h47v15h-47Z"/>
+    <path d="M323 52h6m-14 0h6M363 67v115M278 182v-22m144 22v-22"/>
+    <path d="M260 182v-72h36v72M415 182V87h139v95"/>
+    <path d="M421 92h127v90H421Z" fill="url(#panes)"/>
+    <path d="M410 85h148v7H410Zm-2 28h148v4H408Zm0 23h148v4H408Zm0 23h148v4H408Z"/>
+    <path d="M426 101v12m54-12v12m57-12v12m-111-9h111M431 73h53v12h-53Zm6 4h39m-39 4h39"/>
+    <path d="M477 182v-19h26v19m-13-19v19" stroke-width="2"/>
+  </g>
+  <use href="#townhouse" x="89" y="182"/><use href="#townhouse" x="140" y="182"/><use href="#townhouse" x="191" y="182"/>
+  <use href="#tree" x="80" y="182"/><use href="#tree" x="247" y="182"/><use href="#tree" x="283" y="182"/>
+  <use href="#tree" x="407" y="182"/><use href="#tree" x="513" y="182"/>
+  <use href="#cedar" transform="translate(555 182) scale(1.42)"/><use href="#cedar" x="572" y="182"/>
+  <path d="M16 182h590" stroke-width="3"/>
+  <path d="M39 186h538v6H39Z" stroke="none" fill="url(#hatch)"/>
+  <path d="M25 200h581" stroke="#80b2cf" stroke-width="1"/>
+  <use href="#tick" x="25" y="200"/><use href="#tick" x="89" y="200"/><use href="#tick" x="242" y="200"/><use href="#tick" x="337" y="200"/><use href="#tick" x="391" y="200"/><use href="#tick" x="550" y="200"/><use href="#tick" x="606" y="200"/>
+</svg>

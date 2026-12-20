@@ -20,7 +20,7 @@ def main():
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE")); page=browser.new_page(viewport={'width':1440,'height':1050})
+                browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE") or os.environ.get("CHROMIUM_PATH")); page=browser.new_page(viewport={'width':1440,'height':1050})
                 errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
                 svg='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#dce4d5"/></svg>'
                 page.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(content_type='image/svg+xml',body=svg))
@@ -63,6 +63,24 @@ def main():
                     page.locator('[data-place="city"]').click(); page.locator('.result').first.wait_for()
                 else:
                     page.locator('.result').first.wait_for(); expect(page.locator('#count')).to_have_text(f"{len(json.loads((ROOT/'web/data/applications.json').read_text())['records']):,}")
+                    stage=page.locator('#stage-counts button[value="In progress"]')
+                    stage.click()
+                    expect(page.locator('#status-filter')).to_have_value('In progress')
+                    expect(stage).to_have_attribute('aria-pressed','true')
+                    expect(page.locator('#count')).to_have_text(stage.locator('strong').inner_text())
+                    stage.click()
+                    expect(page.locator('#status-filter')).to_have_value('')
+                    page.click('#city-preset')
+                    expect(page.locator('#map-jump')).to_be_disabled()
+                    page.click('#willoughby')
+                    expect(page.locator('#stage-counts button').first.locator('strong')).to_have_text(page.inner_text('#count'))
+                    page.click('#map-jump')
+                    expect(page.locator('#map-tools')).to_be_focused()
+                    page.click('#back-list')
+                    expect(page.locator('#result-heading')).to_be_focused()
+                    page.click('#back-search')
+                    expect(page.locator('#query')).to_be_focused()
+                    page.click('#clear')
                     stamp = json.loads((ROOT/'web/data/applications.json').read_text())['retrieved_at']
                     stale = page.evaluate("d => Date.now() - Date.parse(d) > 172800000", stamp)
                     assert page.locator('#snapshot-delay').is_visible() == stale

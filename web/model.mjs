@@ -7,3 +7,13 @@ export function checkDelayed(retrievedAt, now = Date.now()) {
   const checked = Date.parse(retrievedAt);
   return Number.isFinite(checked) && now - checked > 48 * 60 * 60 * 1000;
 }
+
+// The choices count application files even when the list is grouped by project.
+export function statusCounts(records) {
+  const counts = new Map([['',records.length]]);
+  for (const record of records) {
+    const key = statusGroup(record);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return counts;
+}
