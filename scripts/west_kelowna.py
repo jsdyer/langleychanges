@@ -4,9 +4,10 @@ from datetime import date, datetime, timezone
 import gzip
 import json
 from pathlib import Path
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 LAYER = "https://gis.westkelownacity.ca/arcgis/rest/services/Public/BuildingPermits/FeatureServer/0"
@@ -14,8 +15,23 @@ FIELDS = ("WKFileNo", "Status", "Type", "WorkClass", "dateEntered", "dateFinalle
 
 
 def request(**params):
-    with urlopen(LAYER + "/query?" + urlencode({"f":"json", **params}), timeout=90) as response:
-        body = json.load(response)
+    url = LAYER + "/query?" + urlencode({"f":"json", **params})
+    query = Request(url, headers={"User-Agent": "CoolCode public-data explorer; https://coolcode.ca/"})
+    # Retry this one read, keeping the same IDs, within the old 90s timeout allowance.
+    for attempt in range(2):
+        try:
+            with urlopen(query, timeout=44) as response:
+                body = json.load(response)
+            break
+        except (TimeoutError, ConnectionError, URLError) as exc:
+            if attempt:
+                raise
+            if isinstance(exc, HTTPError):
+                if exc.code not in (408, 500, 502, 503, 504) or exc.headers.get("Retry-After"):
+                    raise
+            elif not isinstance(getattr(exc, "reason", exc), (TimeoutError, ConnectionError)):
+                raise
+            time.sleep(2)
     if "error" in body or body.get("exceededTransferLimit"):
         raise ValueError("Incomplete West Kelowna response")
     return body
@@ -82,7 +98,11 @@ def refresh(directory, get=request):
             raise
         status = json.loads(clock.read_text())
         validate_snapshot(json.loads(gzip.decompress(archive.read_bytes())), status)
-        print(f"::warning::West Kelowna unavailable ({type(exc).__name__}). Keeping the complete {status['checked_at']} snapshot.")
+        cause = getattr(exc, "reason", exc)
+        reason = type(cause if isinstance(cause, Exception) else exc).__name__
+        if isinstance(exc, HTTPError):
+            reason = f"HTTP {exc.code}"
+        print(f"::warning::West Kelowna unavailable ({reason}). Keeping the complete {status['checked_at']} snapshot.")
         return
     status = {"checked_at":datetime.now(timezone.utc).isoformat(timespec="seconds"), "source":LAYER, "feature_count":rows, "permit_count":len(files), "unidentified_rows":unidentified}
     previous = json.loads(gzip.decompress(archive.read_bytes()))["history"] if archive.exists() else {}

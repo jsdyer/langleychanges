@@ -1,11 +1,13 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from io import BytesIO
 from urllib.error import URLError, HTTPError
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from west_kelowna import collect, history, summarize, refresh
+from west_kelowna import collect, history, summarize, refresh, request
 
 
 def row(object_id, status="Pending", key="ONE"):
@@ -14,6 +16,34 @@ def row(object_id, status="Pending", key="ONE"):
 
 
 class WestKelownaTests(unittest.TestCase):
+    @patch("west_kelowna.time.sleep")
+    @patch("west_kelowna.urlopen")
+    def test_transient_failure_retries_the_exact_query_once(self, get, sleep):
+        get.side_effect = [URLError(TimeoutError()), BytesIO(b'{"objectIds":[10,20]}')]
+        self.assertEqual(request(returnIdsOnly="true")["objectIds"], [10,20])
+        self.assertEqual(get.call_count, 2)
+        self.assertEqual(get.call_args_list[0], get.call_args_list[1])
+        sleep.assert_called_once_with(2)
+        get.reset_mock()
+        get.side_effect = HTTPError("https://example.org", 503, "Unavailable", {}, None)
+        with self.assertRaises(HTTPError):
+            request(objectIds="10,20")
+        self.assertEqual(get.call_count, 2)
+
+    @patch("west_kelowna.time.sleep")
+    def test_no_retry_for_denials_wait_instructions_or_incomplete_results(self, sleep):
+        for code, headers in [(403,{}),(429,{}),(503,{"Retry-After":"180"})]:
+            error = HTTPError("https://example.org",code,"Unavailable",headers,None)
+            with patch("west_kelowna.urlopen",side_effect=error) as get:
+                with self.assertRaises(HTTPError):
+                    request(objectIds="10,20")
+                get.assert_called_once()
+        with patch("west_kelowna.urlopen",return_value=BytesIO(b'{"exceededTransferLimit":true}')) as get:
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                request(objectIds="10,20")
+            get.assert_called_once()
+        sleep.assert_not_called()
+
     def test_transport_failure_keeps_only_a_complete_dated_snapshot(self):
         def healthy(**query):
             if 'returnIdsOnly' in query: return {'objectIds':[1]}
@@ -28,7 +58,9 @@ class WestKelownaTests(unittest.TestCase):
             with self.assertRaises(URLError): refresh(directory, offline)
             refresh(directory, healthy)
             previous = {p.name:p.read_bytes() for p in directory.iterdir()}
-            refresh(directory, offline)
+            with patch("builtins.print") as log:
+                refresh(directory, offline)
+            self.assertIn("West Kelowna unavailable (TimeoutError)", log.call_args.args[0])
             self.assertEqual(previous, {p.name:p.read_bytes() for p in directory.iterdir()})
             with self.assertRaises(HTTPError): refresh(directory, missing)
             with self.assertRaisesRegex(ValueError,'duplicate'):

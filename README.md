@@ -126,7 +126,7 @@ come from `tool.json`. No ratings or reviews are invented.
 
 ### West Kelowna permit status pilot
 
-If West Kelowna times out, its last complete archive and original check time are preserved so validated Langley updates can still publish. A warning appears after 48 hours. Missing archives, inconsistent counts and incomplete responses still fail validation.
+The West Kelowna collector retries a transient timeout, connection failure or temporary server error once for the affected request. It respects rate limits and server wait instructions by deferring to the next run. If the source stays unavailable, its last complete archive and original check time are preserved so validated Langley updates can still publish. A warning appears after 48 hours. Missing archives, inconsistent counts and incomplete responses still fail validation.
 
 [Open West Kelowna’s permit lookup](https://coolcode.ca/langleychanges/west-kelowna/). Search full or partial file numbers, filter by the municipality’s raw status, open an exact municipal row query and share the filtered URL. This separate City of West Kelowna source covers current and recently closed records; the layer does not expose an issue date. A final date and an expiration date each retain their own meaning.
 
