@@ -92,6 +92,7 @@ Manual refresh:
 ```sh
 python3 scripts/refresh.py
 python3 scripts/permits.py
+python3 scripts/west_kelowna.py --require-current
 ```
 
 Review source/count changes before committing. Keep existing history when refreshing Langley Changes; do not delete a baseline just to reset differences.
@@ -126,7 +127,9 @@ come from `tool.json`. No ratings or reviews are invented.
 
 ### West Kelowna permit status pilot
 
-The West Kelowna collector retries a transient timeout, connection failure or temporary server error once for the affected request. It respects rate limits and server wait instructions by deferring to the next run. If the source stays unavailable, its last complete archive and original check time are preserved so validated Langley updates can still publish. A warning appears after 48 hours. Missing archives, inconsistent counts and incomplete responses still fail validation.
+The West Kelowna collector retries a transient timeout, connection failure or temporary server error once for the affected request. It respects rate limits and server wait instructions by deferring to the next run. If the source stays unavailable, its last complete archive and original check time are preserved so validated Langley updates can still publish. The Actions summary distinguishes a fresh check from a retained archive. The permit page warns after 48 hours. The landing page also warns when the Township permit check is more than 48 hours ahead of the West Kelowna check. Missing archives, inconsistent counts and incomplete responses still fail validation.
+
+To retry this source alone, run `python3 scripts/west_kelowna.py --require-current`. It exits unsuccessfully if the city cannot be reached, without changing the archive or its check date. After success, inspect the counts and history, run the tests and build, then commit `web/data/west-kelowna.json.gz` and `web/data/west-kelowna-status.json` together. Push to main and verify the [published check time](https://coolcode.ca/langleychanges/data/west-kelowna-status.json).
 
 [Open West Kelowna’s permit lookup](https://coolcode.ca/langleychanges/west-kelowna/). Search full or partial file numbers, filter by the municipality’s raw status, open an exact municipal row query and share the filtered URL. This separate City of West Kelowna source covers current and recently closed records; the layer does not expose an issue date. A final date and an expiration date each retain their own meaning.
 

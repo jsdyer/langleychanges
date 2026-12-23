@@ -3,6 +3,7 @@ from collections import defaultdict
 from datetime import date, datetime, timezone
 import gzip
 import json
+import os
 from pathlib import Path
 import time
 from urllib.error import HTTPError, URLError
@@ -84,7 +85,20 @@ def validate_snapshot(data, status):
         raise ValueError("West Kelowna archive and source details do not agree")
 
 
-def refresh(directory, get=request):
+def report(status, reason=None):
+    """Keep a retained snapshot distinct from a successful municipal recheck."""
+    destination = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not destination:
+        return
+    outcome = (f"Earlier archive retained ({reason}). The city could not be reached."
+               if reason else "Complete source check passed.")
+    with Path(destination).open("a",encoding="utf-8") as summary:
+        summary.write(f"### West Kelowna permits\n\n{outcome}\n\n"
+                      f"Last complete check {status['checked_at']} · {status['permit_count']:,} permit files "
+                      f"from {status['feature_count']:,} rows.\n\n")
+
+
+def refresh(directory, get=request, *, require_current=False):
     archive = directory / "west-kelowna.json.gz"
     clock = directory / "west-kelowna-status.json"
     try:
@@ -94,7 +108,7 @@ def refresh(directory, get=request):
         # batches still stop publication, as does a missing or damaged backup.
         if isinstance(exc, HTTPError) and exc.code not in (408, 429, 500, 502, 503, 504):
             raise
-        if not archive.is_file() or not clock.is_file():
+        if require_current or not archive.is_file() or not clock.is_file():
             raise
         status = json.loads(clock.read_text())
         validate_snapshot(json.loads(gzip.decompress(archive.read_bytes())), status)
@@ -102,6 +116,7 @@ def refresh(directory, get=request):
         reason = type(cause if isinstance(cause, Exception) else exc).__name__
         if isinstance(exc, HTTPError):
             reason = f"HTTP {exc.code}"
+        report(status, reason)
         print(f"::warning::West Kelowna unavailable ({reason}). Keeping the complete {status['checked_at']} snapshot.")
         return
     status = {"checked_at":datetime.now(timezone.utc).isoformat(timespec="seconds"), "source":LAYER, "feature_count":rows, "permit_count":len(files), "unidentified_rows":unidentified}
@@ -111,8 +126,13 @@ def refresh(directory, get=request):
     validate_snapshot(results, status)
     archive.write_bytes(gzip.compress(json.dumps(results,separators=(",",":")).encode(),mtime=0))
     clock.write_text(json.dumps(status, indent=2)+"\n")
+    report(status)
     print(status)
 
 
 if __name__ == "__main__":
-    refresh(ROOT / "web/data")
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--require-current", action="store_true",
+                        help="Fail on transport errors instead of accepting a retained archive")
+    refresh(ROOT / "web/data", require_current=parser.parse_args().require_current)

@@ -44,6 +44,7 @@ class WestKelownaTests(unittest.TestCase):
             get.assert_called_once()
         sleep.assert_not_called()
 
+    @patch.dict("os.environ",{"GITHUB_STEP_SUMMARY":""})
     def test_transport_failure_keeps_only_a_complete_dated_snapshot(self):
         def healthy(**query):
             if 'returnIdsOnly' in query: return {'objectIds':[1]}
@@ -58,8 +59,14 @@ class WestKelownaTests(unittest.TestCase):
             with self.assertRaises(URLError): refresh(directory, offline)
             refresh(directory, healthy)
             previous = {p.name:p.read_bytes() for p in directory.iterdir()}
-            with patch("builtins.print") as log:
+            with self.assertRaises(URLError):
+                refresh(directory, offline, require_current=True)
+            summary = directory/"summary.md"
+            with patch("builtins.print") as log, patch.dict("os.environ",{"GITHUB_STEP_SUMMARY":str(summary)}):
                 refresh(directory, offline)
+            self.assertIn("Earlier archive retained (TimeoutError)",summary.read_text())
+            self.assertIn("Last complete check",summary.read_text())
+            summary.unlink()
             self.assertIn("West Kelowna unavailable (TimeoutError)", log.call_args.args[0])
             self.assertEqual(previous, {p.name:p.read_bytes() for p in directory.iterdir()})
             with self.assertRaises(HTTPError): refresh(directory, missing)

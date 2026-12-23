@@ -1,4 +1,5 @@
 """Build the West Kelowna permit pilot from the reviewed source snapshot."""
+from datetime import datetime, timedelta
 import gzip
 from html import escape
 import json
@@ -22,13 +23,25 @@ def publish_page(stage):
     files = data["files"]
     status = json.loads((directory/"west-kelowna-status.json").read_text())
     validate_snapshot(data, status)
+    # Use only verified source clocks, including when rebuilding offline. The
+    # permit page also checks elapsed time in the browser after publication.
+    township = json.loads((directory/"permits.json").read_text())["checked_at"]
+    gap = datetime.fromisoformat(township) - datetime.fromisoformat(status["checked_at"])
+    delayed = gap > timedelta(hours=48)
+    notice = ""
+    if delayed:
+        notice = (f'<p role="status"><strong>West Kelowna updates are delayed.</strong> '
+                  f'The <a href="./west-kelowna/">permit lookup</a> was last checked '
+                  f'{escape(status["checked_at"][:10])} UTC. Langley records are checked separately.</p>')
+    home = stage / "index.html"
+    home.write_text(home.read_text().replace("<!--west-kelowna-delay-->", notice))
     key = "PRBD20190423" if "PRBD20190423" in files else sorted(files)[-1]
     rows = []
     for state, kind, work, entered, final, expiry, count in files[key]:
         cells = [state, kind, entered, final, expiry, str(count)]
         rows.append("<tr>" + "".join(f'<td>{escape(value or "Unreported")}</td>' for value in cells) + "</tr>")
     body = f'''<p class="meta">City of West Kelowna, British Columbia · Checked <time id="source-date" datetime="{escape(status["checked_at"])}">{escape(status["checked_at"][:10])} UTC</time></p>
-<p id="permit-delay" role="status" hidden><strong>Permit updates are delayed.</strong> Newer decisions may be missing. Check the city record linked under each permit for updates.</p>
+<p id="permit-delay" role="status"{"" if delayed else " hidden"}><strong>Permit updates are delayed.</strong> Newer decisions may be missing. Check the city record linked under each permit for updates.</p>
 <h2>Find a permit file</h2><p>The city’s current and recently closed layer returned {status["feature_count"]:,} source rows and {status["permit_count"]:,} distinct identified files. {status["unidentified_rows"]:,} source rows lacked a file number. A permit can appear on multiple parcel rows.</p>
 <form class="controls" id="filters"><label>Permit file number<input type="search" id="permit" maxlength="80" placeholder="e.g. PRBD20190423"></label><label>Published status<select id="status"><option value="">All statuses</option></select></label></form>
 <p id="count" role="status"></p><div id="results"></div><div class="controls" id="pages" hidden><button type="button" id="previous">Previous 20 files</button><button type="button" id="next">Next 20 files</button></div>

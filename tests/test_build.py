@@ -33,6 +33,23 @@ class BuildTests(unittest.TestCase):
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
 
+    def test_retained_regional_data_is_visible_before_scripts_load(self):
+        directory = self.root/"web/data"
+        for filename, stamp in [("permits.json", "2026-11-06T09:00:00+00:00"),
+                                ("west-kelowna-status.json", "2026-11-04T08:59:59+00:00")]:
+            path = directory/filename
+            doc = json.loads(path.read_text())
+            doc["checked_at"] = stamp
+            path.write_text(json.dumps(doc))
+        build(self.root)
+        self.assertIn("West Kelowna updates are delayed.", (self.root/"dist/index.html").read_text())
+        self.assertIn('id="permit-delay" role="status">', (self.root/"dist/west-kelowna/index.html").read_text())
+        doc["checked_at"] = "2026-11-04T09:00:00+00:00"
+        path.write_text(json.dumps(doc))
+        build(self.root)
+        self.assertNotIn("West Kelowna updates are delayed.", (self.root/"dist/index.html").read_text())
+        self.assertIn('id="permit-delay" role="status" hidden>', (self.root/"dist/west-kelowna/index.html").read_text())
+
     def test_url_matches_tool_id(self):
         self.edit(url="/different/")
         with self.assertRaises(ValueError): metadata(self.root)
