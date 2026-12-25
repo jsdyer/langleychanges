@@ -2,7 +2,8 @@
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import json,re
+import json,re,time
+from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin,urlsplit
 from urllib.request import urlopen,Request
 from bs4 import BeautifulSoup
@@ -40,6 +41,10 @@ def township():
         else: records[key]=record
     return list(records.values())
 
+class EmptyCityPage(ValueError):
+    """The server returned a page without the application portal or its data."""
+
+
 def parse_city(html):
     soup=BeautifulSoup(html,'html.parser');records=[]
     for button in soup.select('button.accordion__trigger[aria-controls]'):
@@ -73,7 +78,14 @@ def parse_city(html):
     if len(records)<10:
         body=text(soup.get_text(' ',strip=True)).casefold()
         headings=soup.select('h3')
-        raise ValueError(
+        # A transient HTTP 200 page can contain none of the portal. Retry
+        # only that case. Partial data and changed markup still fail at once.
+        empty = not (records or headings or soup.select('button[aria-controls]')
+                     or CITY_FILE.search(body) or 'current status:' in body or 'application type:' in body
+                     or any(token in body for token in ('access denied', 'too many requests',
+                                                        'captcha', 'verify you are human')))
+        error = EmptyCityPage if empty else ValueError
+        raise error(
             f"City source unexpectedly small. chars={len(html)}, h3={len(headings)}, "
             f"button[aria-controls]={len(soup.select('button[aria-controls]'))}, "
             f"button.accordion__trigger[aria-controls]={len(records)}, "
@@ -83,8 +95,23 @@ def parse_city(html):
     return records
 
 def city():
-    with urlopen(Request(CITY,headers={'User-Agent':'CoolCode public-data explorer; https://coolcode.ca/'}),timeout=60) as response:
-        return parse_city(response.read().decode('utf-8'))
+    request = Request(CITY, headers={'User-Agent':'CoolCode public-data explorer; https://coolcode.ca/'})
+    for attempt in range(2):
+        defer = False
+        try:
+            with urlopen(request, timeout=60) as response:
+                defer = bool(getattr(response, 'headers', {}).get('Retry-After'))
+                return parse_city(response.read().decode('utf-8'))
+        except (EmptyCityPage, ConnectionError, TimeoutError, URLError) as exc:
+            if attempt or defer:
+                raise
+            if isinstance(exc, HTTPError):
+                if exc.code not in (408, 500, 502, 503, 504) or (exc.headers and exc.headers.get('Retry-After')):
+                    raise
+            elif not isinstance(getattr(exc, 'reason', exc), (EmptyCityPage, TimeoutError, ConnectionError)):
+                raise
+            print('City portal temporarily unavailable. Retrying the same request once.')
+            time.sleep(5)
 
 TRACKED=('title','status','description','application','community','date','documents','milestones')
 

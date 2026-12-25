@@ -42,6 +42,8 @@ Tracking began **2026-11-18**. The first snapshot is a baseline: older applicati
 
 Township snapshots use the folder number. For City applications, watchlists retain the portal’s page panel ID. When a heading contains recognizable file numbers, we compare them with the last known numbers for that panel. If none match, the refresh stops for review before attaching an unrelated application to its history. Headings without recognizable numbers still rely on the panel ID.
 
+The City portal sometimes returns an HTML page with no application content. The collector retries that request once after five seconds. The same limit applies to a timeout, connection failure or temporary server error. Rate limits and server retry instructions defer the check to a later run. A second empty response leaves the last verified snapshot in place.
+
 A source layout change, duplicate ID, incomplete ArcGIS pagination or loss of over 20% of a municipality’s active records also stops the refresh. History is retained in `web/data/applications.json` and Git history. We keep public project information and exclude applicant contacts.
 
 An unchanged refresh leaves the last change date alone. For applications first seen after the initial baseline, this is the first observed date until a later event occurs. Three such records in the December 11 capture had inherited the refresh date. The corrected dates come from their saved first observations.
