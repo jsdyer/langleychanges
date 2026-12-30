@@ -1,4 +1,4 @@
-import {filterRecords} from './model.mjs';
+import {filterRecords} from './model.mjs?v=listing';
 
 // A municipal project number can span several files. An address or a blank code
 // is never a project identifier, even if multiple files have the same title.
@@ -56,7 +56,7 @@ function differences(before,after,matching) {
   const changes=[];
   if (!after) return ['Absent from this snapshot'];
   if (!matching) changes.push('No longer matches this search');
-  if (!before.missing_since && after.missing_since) changes.push('No longer listed since '+after.missing_since);
+  if (!before.missing_since && after.missing_since) changes.push('No longer listed · first observed missing '+after.missing_since);
   if (before.missing_since && !after.missing_since) changes.push('Listed again');
   if (before.status!==after.status) changes.push('Status changed from '+before.status+' to '+after.status);
   if (before.project!==after.project) changes.push('Project code changed from '+(before.project||'unsupplied')+' to '+(after.project||'unsupplied'));

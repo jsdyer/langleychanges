@@ -135,6 +135,39 @@ def main():
                     applications=json.loads((ROOT/'web/data/applications.json').read_text())
                     files=[r for r in applications['records'] if r['project']=='08-23-0220']
                     assert len(files)>=2
+                    # Replay a map disappearance, even if the real folder later returns.
+                    archive=json.loads(json.dumps(applications))
+                    sample=next(r for r in archive['records'] if r['id']=='township:DP101013')
+                    sample.update(status='ACTIVE',missing_since='2026-12-16',last_changed='2026-12-16',
+                                  history=[dict(date='2026-12-16',changes=dict(listed=dict(before=True,after=False)))])
+                    archive['retrieved_at']='2026-12-29T16:47:27Z'
+                    page.route('**/data/applications.json',lambda route:route.fulfill(json=archive))
+                    page.reload()
+                    for width in (1280,390,320):
+                        page.set_viewport_size({'width':width,'height':844})
+                        page.goto(base+'#find-application=08-14-0211')
+                        project=page.locator('#results .project .file').filter(has_text='DP101013')
+                        expect(project).to_contain_text('No longer listed · Last posted status ACTIVE')
+                        page.select_option('#status-filter','No longer listed')
+                        expect(project).to_be_visible()
+                        expect(page.locator('#map-caption')).to_contain_text('Dashed outlines')
+                        page.goto(base+'#application=township%3ADP101013')
+                        note=page.locator('#detail .listing-note')
+                        expect(note).to_contain_text('Last posted status ACTIVE')
+                        expect(note).to_contain_text('12 months')
+                        expect(note).to_contain_text('cancellation')
+                        expect(note).to_contain_text('08-14-0211 / DP101013')
+                        href=urlsplit(note.locator('a').get_attribute('href'))
+                        assert href.scheme=='mailto' and href.path=='cdinfo@tol.ca'
+                        assert '08-14-0211 / DP101013' in parse_qs(href.query)['subject'][0]
+                        expect(page.locator('#detail .history-item')).to_contain_text('First absent')
+                        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                        page.screenshot(path=str(shots/f'last-posted-{width}.png'))
+                        page.select_option('#status-filter','In progress')
+                        expect(project).to_have_count(0)
+                    page.unroute('**/data/applications.json')
+                    page.goto(base)
+                    page.reload()
                     for width in (1200,360):
                         page.set_viewport_size({'width':width,'height':900})
                         page.goto(base+'#find-application=08-23-0220')

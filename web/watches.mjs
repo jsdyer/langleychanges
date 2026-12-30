@@ -1,5 +1,6 @@
 import {el,$,link} from './common.mjs';
-import {byProject,capture,compareSearch,readSearches,searchCriteria} from './projects.mjs';
+import {statusLabel} from './model.mjs?v=listing';
+import {byProject,capture,compareSearch,readSearches,searchCriteria} from './projects.mjs?v=listing';
 
 const KEY='coolcode:langleychanges:searches';
 const stamp=date=>new Date(date).toISOString().slice(0,16).replace('T',' ')+' UTC';
@@ -31,10 +32,11 @@ function fileLine(r,open,changes=[]) {
   }
   const title=r.application||r.title;
   const action=open?button(title,()=>open(r)):el('strong',title);
-  line.append(action,el('span',r.status+(r.missing_since?' · No longer listed':'')));
+  line.append(action,el('span',statusLabel(r)));
   if (r.url) {
-    const source=link('Official file',r.url);
-    source.setAttribute('aria-label','Official file for '+title+' · '+r.title);
+    const label=r.missing_since?'Saved official link':'Official file';
+    const source=link(label,r.url);
+    source.setAttribute('aria-label',label+' for '+title+' · '+r.title);
     line.append(source);
   }
   return line;
@@ -43,6 +45,8 @@ function fileLine(r,open,changes=[]) {
 export function projectResult(files,select,selected,watchlist) {
   const group=el('details','','project');
   const summary=el('summary',projectLabel(files[0])+' · '+amount(files.length,'file'));
+  const missing=files.filter(r=>r.missing_since).length;
+  if(missing)summary.append(' · '+missing+' no longer listed');
   summary.append(el('small',files[0].title));
   group.append(summary);
   for (const file of files) {

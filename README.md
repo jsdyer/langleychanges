@@ -7,7 +7,7 @@ Search Langley development applications and track when Township building permits
 No installation or account is needed to use the tool. This repository contains its independent source, tests and GitHub Pages publishing workflow.
 
 <!-- coolcode:guide -->
-Choose Willoughby and Watch this search. When you return, expand a project to see which files changed, then mark the check reviewed. Search 08-23-0220 to compare six Township applications with separate source links.
+Choose Willoughby and Watch this search. When you return, expand a project to see which files changed, then mark the check reviewed. Search 08-14-0211 to compare two Township files. No longer listed means the map omitted a file at our last check. ACTIVE can be the last posted status.
 Search a street to see which permit folders were listed there, then open a folder to compare its issue date with the first and last times CoolCode saw it.
 Search West Kelowna by permit number or published status. Keep the city’s entry, final and expiration dates separate from the dates this tool observed its status. An issue date is unavailable from this layer.
 <!-- /coolcode:guide -->
@@ -35,10 +35,19 @@ The report distinguishes newly matching records, first appearances in the archiv
 
 ## Development application sources and change history
 
-- [Township development activity](https://www.tol.ca/en/building-development/development-activity.aspx), including its public ArcGIS application layer and source document links.
+- [Township development activity](https://www.tol.ca/building-development/development-activity), including its [public ArcGIS application layer](https://services5.arcgis.com/frpHL0Fv8koQRVWY/arcgis/rest/services/DevelopmentActivity_WebApp2018_vw/FeatureServer/0) and source document links.
 - [City development application portal](https://www.langleycity.ca/business-development/development/development-application-portal). This features selected applications; monthly reports linked there provide the full active list. The app does not claim complete City coverage.
 
 Tracking began **2026-11-18**. The first snapshot is a baseline: older applications are not falsely marked new. Subsequent snapshots record changed fields, first appearances, disappearance and reappearance. Source milestones are shown separately from changes observed by this tool. A disappearance is not evidence of completion or cancellation. Original status text is preserved beside broad filter groups.
+
+### When an ACTIVE file leaves the map
+
+Use **No longer listed** to see retained files separately. Look for dashed outlines on the map. The CSV keeps the original `published_status` alongside `no_longer_listed_since`, the first check without the file. If it reappears, that date clears and its history records the return.
+
+- [08-14-0210](https://coolcode.ca/langleychanges/#find-application=08-14-0210) had DP101012 and RO100203 on [December 7](https://raw.githubusercontent.com/jsdyer/langleychanges/ce685a10143c000eefec1312cf9e7a5aa5593a8a/web/data/applications.json). Our [December 8, 2026 check](https://raw.githubusercontent.com/jsdyer/langleychanges/4e331ecaf8faf7bd8e4a660928798a308ccb257d/web/data/applications.json) first recorded them missing.
+- [08-14-0211](https://coolcode.ca/langleychanges/#find-application=08-14-0211) had DP101013 and RZ100532 on [December 11](https://raw.githubusercontent.com/jsdyer/langleychanges/dfb5c060681fdbe0cab8076bd5cb0981276b2e76/web/data/applications.json). The next successful check on [December 16, 2026](https://raw.githubusercontent.com/jsdyer/langleychanges/cf1ba132951b76c2cc37718f7ffa8bffc94fdadd/web/data/applications.json) first recorded them missing. The Township’s folder pages showed council issuance for [DP101013](https://e-connect.tol.ca/OurCity/Prospero/Details.aspx?folderNumber=DP101013) and final reading for [RZ100532](https://e-connect.tol.ca/OurCity/Prospero/Details.aspx?folderNumber=RZ100532) on December 15, 2025.
+
+All four last showed ACTIVE in the map layer. Find the folder number in each snapshot and compare `status` with `missing_since`. The map may omit applications after certain milestones are more than 12 months old or after cancellation. The observations cannot establish which explanation applies or when a listing disappeared. Saved official links may also stop working. For confirmation, email [Township Community Development](mailto:cdinfo@tol.ca) with the project and folder numbers.
 
 Township snapshots use the folder number. For City applications, watchlists retain the portal’s page panel ID. When a heading contains recognizable file numbers, we compare them with the last known numbers for that panel. If none match, the refresh stops for review before attaching an unrelated application to its history. Headings without recognizable numbers still rely on the panel ID.
 

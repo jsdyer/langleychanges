@@ -61,3 +61,14 @@ test('invalid browser storage and earlier captures never imply a disappearance',
   const watch=capture(later([file('a')]),{});
   assert.equal(compareSearch(watch,first([])),null);
 });
+
+test('saved status searches flag a listing change without claiming a municipal decision',()=>{
+  const a=file('DP101013');
+  const absent={...a,missing_since:'2026-12-12'};
+  const watch=capture(first([a]),{status:'In progress'});
+  const report=compareSearch(watch,later([absent]));
+  assert.deepEqual(report.matches,[]);
+  assert.deepEqual(report.changes.get(a.id),['No longer matches this search','No longer listed · first observed missing 2026-12-12']);
+  const archived=capture(first([absent]),{status:'No longer listed'});
+  assert.deepEqual(compareSearch(archived,later([a])).changes.get(a.id),['No longer matches this search','Listed again']);
+});

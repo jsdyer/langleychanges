@@ -19,3 +19,18 @@ test('counts on the map represent files in the other filters, including uncoded 
   assert.equal(counts.get('Approved / issued'),1);
   assert.equal(statusCounts([]).get(''),0);
 });
+
+test('missing files keep their last posted status out of current status counts',()=>{
+  const missing={...a,id:'b',missing_since:'2026-12-08'};
+  const archived={...missing,id:'c',status:'Development Permit issued'};
+  const rows=[a,missing,archived];
+  const counts=statusCounts(rows);
+  assert.equal(counts.get(''),3);
+  assert.equal(counts.get('In progress'),1);
+  assert.equal(counts.get('No longer listed'),2);
+  assert.equal(counts.has('Approved / issued'),false);
+  assert.deepEqual(filterRecords(rows,{status:'In progress'}),[a]);
+  assert.deepEqual(filterRecords(rows,{status:'No longer listed',query:'208'}),[missing,archived]);
+  assert.equal(missing.status,'ACTIVE');
+  assert.equal(statusGroup({...archived,missing_since:''}),'Approved / issued');
+});

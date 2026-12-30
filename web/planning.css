@@ -73,7 +73,7 @@ input[type=checkbox]{width:1.05rem;height:1.05rem;margin:0}
 .save-area,.message,.project,.result strong,.file span,.detail p,.detail ul,.detail-grid dd,.about p,.about li,.about details,.permit-record p,.permit-record ul,.permit-record a{font-size:.91rem}
 .summary{padding:1rem}
 .summary h2{font-size:.95rem;margin-bottom:.55rem}
-#stage-counts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#stage-counts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 #stage-counts button{padding:.6rem;text-align:left;background:#f1f5fa;border:1px solid transparent;border-bottom:3px solid #cedce9;overflow-wrap:anywhere}
 #stage-counts button:hover{border-color:var(--accent)}
 #stage-counts button[aria-pressed=true]{color:#fff;border-color:#164671;background:#164671;border-bottom-color:var(--amber)}
@@ -86,14 +86,15 @@ input[type=checkbox]{width:1.05rem;height:1.05rem;margin:0}
 .results{margin-inline:0;scrollbar-gutter:stable}
 .return{padding:.45rem 1.1rem}
 .detail{padding-top:.4rem}
+.detail .listing-note{padding:.75rem 1rem;background:#fff2d9;border-left:4px solid #aa672e;margin:.8rem 0}
+.detail .listing-note p{color:var(--ink);line-height:1.5;margin:.4rem 0}
+.listing-note a{font-weight:650}
 .detail h2,.permit-panel h2,.about h2{font:700 clamp(1.52rem,2.6vw,2.1rem)/1.1 system-ui,sans-serif;letter-spacing:-.035em}
 .permit-panel{border-radius:0;border-top:4px solid var(--accent);margin-top:1.5rem}
 .permit-panel label{font-size:.88rem}
 [data-coolcode-commitments]{font-size:.85rem;color:var(--muted)}
 @media(max-width:1080px){
-  #stage-counts{grid-template-columns:repeat(6,minmax(0,1fr))}
   #stage-counts button{grid-column:span 2}
-  #stage-counts button:nth-child(-n+2){grid-column:span 3}
   .desks a{flex:1;display:grid;place-items:center;padding:.7rem .25rem;font-size:.86rem}
 }
 @media(max-width:830px){
@@ -119,6 +120,7 @@ input[type=checkbox]{width:1.05rem;height:1.05rem;margin:0}
   .topbar{gap:.35rem;flex-wrap:wrap}
   .topbar nav{gap:.75rem;font-size:.75rem}
   .topbar .brand{font-size:.86rem}
+  #stage-counts button{grid-column:span 3}
   .sidebar,.summary{padding:.75rem}
   .tools h2{font-size:1rem}
   button,.map-bar button{font-size:.82rem}
